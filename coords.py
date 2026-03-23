@@ -32,7 +32,7 @@ class Ellipsoid:
 
     # pos: [x, y, z] in CRS
     def cartesian_to_ellipsoidal(self, xyz, eps = 1e-4):
-        lam = np.arctan(xyz[1] / xyz[0])
+        lam = np.arctan2(xyz[1], xyz[0])
 
         p = np.sqrt(xyz[0]**2 + xyz[1]**2)
 
@@ -52,7 +52,24 @@ class Ellipsoid:
             alt.append(alt_t)
             phi.append(phi_t)
 
-        return np.array([lam, phi[-1], alt[-1]])
+        lam_deg = np.rad2deg(lam)
+        phi_deg = np.rad2deg(phi[-1])
+
+        return np.array([lam_deg, phi_deg, alt[-1]])
+    
+    def ellipsoidal_to_cartesian(self, lon_lat_alt):
+        lam, phi, h = lon_lat_alt
+
+        lam_rad = np.deg2rad(lam)
+        phi_rad = np.deg2rad(phi)
+
+        N = self.N(phi_rad)
+
+        x = (N + h) * np.cos(phi_rad) * np.cos(lam_rad)
+        y = (N + h) * np.cos(phi_rad) * np.sin(lam_rad)
+        z = (N * (1.0 - self.e_fst_sq) + h) * np.sin(phi_rad)
+
+        return np.array([x, y, z])
 
     # pos: [lon, lat, alt] in radians
     def ellipsoidal_to_utm(self, lon_lat_alt):
@@ -61,7 +78,6 @@ class Ellipsoid:
 
         [lon, lat, alt] = lon_lat_alt
 
-        L_rad = np.deg2rad(lon)
         B_rad = np.deg2rad(lat)
 
         M = 0.9996
@@ -101,7 +117,7 @@ class Ellipsoid:
         # but I think its better to sample for each point
         # this means if input data had a larger range, it would still be accurate
         H_d = self.gcg.read(1)[y, x]
-        H = alt - H_d
+        H = alt # - H_d
 
         E -= self.Z * 1_000_000
         assert E > 0.0 # if this fails then something is super wrong

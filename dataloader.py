@@ -110,27 +110,14 @@ class Trajectory:
             print(f"Loaded {len(traj_raw)} poses across {traj_raw[-1, 0] - traj_raw[0, 0]} seconds")
 
             return traj_raw
-
-        file_traj = os.path.basename(path_traj_raw)[:-4] + ".npy"
-        path_traj = os.path.join(os.path.dirname(os.path.abspath(__file__)), file_traj)
-
-        self.traj, traj_raw = None, None
-        if not os.path.exists(path_traj):
-            traj_raw = load_traj_raw()
-            self.traj = np.copy(traj_raw)
-            for i in tqdm.tqdm(range(0, len(traj_raw)), desc = "Converting ETRS89 to UTM"):
-                self.traj[i, 1:4] = self.ellipsoid.ellipsoidal_to_utm(traj_raw[i, [2, 1, 3]])
-
-            self.traj[:, 0] = traj_raw[:, 0] - traj_to_bin_offset
-            self.traj[:, 4:7] = np.deg2rad(self.traj[:, 4:7])
-
-            print(f"Saving UTM trajectory: {file_traj}");
-            np.save(path_traj, self.traj)
-            print(f"Finished saving UTM trajectory: {file_traj}")
         
-        else:
-            self.traj = np.load(path_traj)
-            print(f"Loaded {self.traj.shape[0]} poses from preprocessed UTM trajectory: {file_traj}")
+        traj_raw = load_traj_raw()
+        self.traj = np.copy(traj_raw)
+        for i in tqdm.tqdm(range(0, len(traj_raw)), desc = "Converting ETRS89 to UTM"):
+            self.traj[i, 1:4] = self.ellipsoid.ellipsoidal_to_utm(traj_raw[i, [2, 1, 3]])
+
+        self.traj[:, 0] = traj_raw[:, 0] - traj_to_bin_offset
+        self.traj[:, 4:7] = np.deg2rad(self.traj[:, 4:7])
 
         if self.traj is None:
             raise RuntimeError(f"Failed to load trajectory: {os.path.basename(path_traj_raw)}")
@@ -167,7 +154,7 @@ class Trajectory:
         ts, pts_s = pts[:, 0], pts[:, 1:]
 
         traj_idx = np.searchsorted(self.traj[:, 0], ts)
-        traj_idx_mask = (traj_idx > 0) & (traj_idx < traj_idx.shape[0])
+        traj_idx_mask = (traj_idx > 0) & (traj_idx < self.traj.shape[0])
         ts = ts[traj_idx_mask]
         pts_s = pts_s[traj_idx_mask]
         traj_idx = traj_idx[traj_idx_mask]

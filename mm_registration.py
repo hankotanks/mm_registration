@@ -41,7 +41,7 @@ traj = dataloader.Trajectory(args.path_traj, args.output,
     T_AI = np.array([-0.183, 0.0, 0.339]), 
     R_BS = transform.Rotation.from_euler('xyz', [0.1141, 29.5157, -0.1194], degrees = True).as_matrix())
 
-def process_bin(path_bins, max_distance = None, sample_ratio = 0.01):
+def process_bin(path_bins, max_distance = None, sample_ratio = 1.0):
     for path_bin in path_bins:  
         try:
             pts = dataloader.load_bin(path_bin, max_distance, sample_ratio)
